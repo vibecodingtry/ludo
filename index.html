@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Ludo — Game Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#070b1e; --bg2:#0b1130; --panel:#101736; --panel2:#151d42;
+        --line:rgba(255,255,255,.09); --txt:#eef1ff; --muted:#9aa5cf;
+        --red:#ef4444; --red-d:#b91c1c; --green:#22c55e; --yellow:#eab308; --blue:#3b82f6;
+        --cell:#e9edfb; --cell-line:#c3c9e6;
+      }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0}
+      body{
+        font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+        background:
+          radial-gradient(900px 500px at 15% -10%, rgba(239,68,68,.20), transparent 60%),
+          radial-gradient(800px 500px at 90% 0%, rgba(59,130,246,.14), transparent 55%),
+          linear-gradient(180deg,var(--bg2),var(--bg));
+        color:var(--txt); min-height:100vh; overflow-x:hidden;
+      }
+      .wrap{max-width:640px;margin:0 auto;padding:14px 14px 34px}
+      .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .back-btn{
+        display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;
+        border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+        color:var(--txt);text-decoration:none;font-weight:700;font-size:.85rem;
+      }
+      .back-btn:active{transform:scale(.97)}
+      .icon-btn{
+        width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+        background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+        display:inline-flex;align-items:center;justify-content:center;
+      }
+      .icon-btn svg{width:20px;height:20px}
+      header{text-align:center;margin:10px 0 4px}
+      h1{
+        font-family:'Orbitron',sans-serif;font-weight:900;letter-spacing:.14em;
+        font-size:clamp(2.1rem,9vw,3.2rem);margin:0;line-height:1.05;
+        background:linear-gradient(92deg,#fca5a5 0%,var(--red) 38%,#f97316 75%,#facc15 100%);
+        -webkit-background-clip:text;background-clip:text;color:transparent;
+        filter:drop-shadow(0 4px 22px rgba(239,68,68,.45));
+      }
+      .tagline{color:var(--muted);font-size:.92rem;margin:8px auto 0;max-width:46ch}
+      .scorebar{
+        display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 12px;
+      }
+      .stat{
+        background:linear-gradient(180deg,var(--panel2),var(--panel));
+        border:1px solid var(--line);border-radius:14px;padding:8px 16px;text-align:center;min-width:104px;
+        box-shadow:0 8px 24px rgba(0,0,0,.35);
+      }
+      .stat b{display:block;font-family:'Orbitron',sans-serif;font-size:1.15rem;letter-spacing:.04em}
+      .stat span{font-size:.68rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:700}
+      .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}
+      .chip{
+        display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;
+        border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:.82rem;font-weight:700;
+        transition:box-shadow .25s,border-color .25s,transform .25s;
+      }
+      .chip .dot{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 -2px 4px rgba(0,0,0,.35)}
+      .chip .fin{color:var(--muted);font-weight:600;font-size:.76rem}
+      .chip.active{border-color:rgba(255,255,255,.45);box-shadow:0 0 0 2px rgba(255,255,255,.12),0 0 18px rgba(239,68,68,.25);transform:translateY(-1px)}
+      .chip.done{opacity:.55}
+      /* ===== Board ===== */
+      .board-shell{
+        background:linear-gradient(160deg,#1a2350,#0d1332);
+        border:1px solid var(--line);border-radius:22px;padding:10px;
+        box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 44px rgba(239,68,68,.10);
+      }
+      .board{position:relative;width:100%;aspect-ratio:1/1;max-width:560px;margin:0 auto}
+      .grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);border-radius:10px;overflow:hidden}
+      .cell{background:transparent;border:1px solid transparent}
+      .cell.track{background:var(--cell);border-color:var(--cell-line)}
+      .cell.c-red{background:#f87171;border-color:#dc2626}
+      .cell.c-green{background:#4ade80;border-color:#16a34a}
+      .cell.c-yellow{background:#facc15;border-color:#ca8a04}
+      .cell.c-blue{background:#60a5fa;border-color:#2563eb}
+      .cell.h-red{background:#fecaca;border-color:#f87171}
+      .cell.h-green{background:#bbf7d0;border-color:#4ade80}
+      .cell.h-yellow{background:#fef08a;border-color:#facc15}
+      .cell.h-blue{background:#bfdbfe;border-color:#60a5fa}
+      .cell .star{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+      .cell{position:relative}
+      .cell .star svg{width:62%;height:62%;fill:#64748b;opacity:.85}
+      .base{
+        position:absolute;width:40%;height:40%;display:flex;align-items:center;justify-content:center;
+      }
+      .base .inner{
+        width:68%;height:68%;background:#f4f6ff;border-radius:18%;
+        box-shadow:inset 0 0 0 2px rgba(10,15,40,.12),0 4px 14px rgba(0,0,0,.25);position:relative;
+      }
+      .base .slot{
+        position:absolute;width:26%;height:26%;border-radius:50%;
+        box-shadow:inset 0 2px 6px rgba(0,0,0,.28);
+      }
+      .base.b-red{top:0;left:0;background:linear-gradient(150deg,#ef4444,#b91c1c);border-radius:10px 0 0 0}
+      .base.b-green{top:0;right:0;background:linear-gradient(210deg,#22c55e,#15803d);border-radius:0 10px 0 0}
+      .base.b-yellow{bottom:0;right:0;background:linear-gradient(330deg,#eab308,#a16207);border-radius:0 0 10px 0}
+      .base.b-blue{bottom:0;left:0;background:linear-gradient(30deg,#3b82f6,#1d4ed8);border-radius:0 0 0 10px}
+      .center-home{
+        position:absolute;top:40%;left:40%;width:20%;height:20%;
+        background:conic-gradient(from 45deg,#eab308 0 25%,#3b82f6 0 50%,#ef4444 0 75%,#22c55e 0 100%);
+        box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);
+      }
+      .token{
+        position:absolute;width:5.4%;height:5.4%;border-radius:50%;z-index:5;
+        transform:translate(-50%,-50%);transition:left .16s ease,top .16s ease,box-shadow .2s;
+        border:2px solid rgba(255,255,255,.92);
+        box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,0,0,.3),inset 0 2px 3px rgba(255,255,255,.5);
+        display:flex;align-items:center;justify-content:center;
+        font-size:clamp(7px,2vw,11px);font-weight:800;color:rgba(255,255,255,.95);
+        text-shadow:0 1px 2px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none;
+      }
+      .token.t-red{background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b)}
+      .token.t-green{background:radial-gradient(circle at 32% 28%,#86efac,#22c55e 55%,#166534)}
+      .token.t-yellow{background:radial-gradient(circle at 32% 28%,#fde68a,#eab308 55%,#854d0e)}
+      .token.t-blue{background:radial-gradient(circle at 32% 28%,#93c5fd,#3b82f6 55%,#1e3a8a)}
+      .token.movable{cursor:pointer;z-index:9;animation:pulse 0.9s ease-in-out infinite}
+      @keyframes pulse{
+        0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 5px rgba(239,68,68,.55),0 3px 8px rgba(0,0,0,.45)}
+        50%{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 9px rgba(239,68,68,.18),0 3px 8px rgba(0,0,0,.45)}
+      }
+      .token.finished{opacity:.92}
+      /* ===== Controls ===== */
+      .controls{
+        margin-top:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+        border:1px solid var(--line);border-radius:18px;padding:14px;
+        box-shadow:0 14px 34px rgba(0,0,0,.35);
+      }
+      .turn-line{display:flex;align-items:center;gap:9px;font-weight:800;font-size:.98rem;min-height:24px}
+      .turn-line .dot{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 -2px 4px rgba(0,0,0,.35);flex:none}
+      .msg{color:var(--muted);font-size:.88rem;min-height:1.35em;margin:6px 0 12px;line-height:1.45}
+      .dice-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+      .dice{
+        width:64px;height:64px;border-radius:15px;flex:none;position:relative;
+        background:linear-gradient(150deg,#ffffff,#dbe1f5);
+        box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 -4px 8px rgba(20,27,66,.18);
+      }
+      .dice .pip{position:absolute;width:15px;height:15px;border-radius:50%;background:#1b2347;transform:translate(-50%,-50%)}
+      .dice.rolling{animation:shake .12s linear infinite}
+      @keyframes shake{0%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(6deg) translateY(-3px)}100%{transform:rotate(-5deg) translateY(1px)}}
+      .btn{
+        min-height:48px;padding:12px 22px;border:none;border-radius:14px;cursor:pointer;
+        font-family:'Inter',sans-serif;font-weight:800;font-size:.98rem;color:#fff;
+        background:linear-gradient(92deg,var(--red),#f97316);
+        box-shadow:0 10px 24px rgba(239,68,68,.38),inset 0 1px 0 rgba(255,255,255,.35);
+        transition:transform .12s,filter .2s,opacity .2s;
+      }
+      .btn:hover:not(:disabled){filter:brightness(1.08)}
+      .btn:active:not(:disabled){transform:scale(.97)}
+      .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+      .btn.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);box-shadow:none;color:var(--txt)}
+      .btn.small{min-height:42px;padding:9px 16px;font-size:.88rem}
+      .ctrl-btns{display:flex;gap:9px;flex-wrap:wrap;margin-left:auto}
+      .keys-hint{color:var(--muted);font-size:.78rem;margin-top:11px;line-height:1.5}
+      kbd{background:rgba(255,255,255,.1);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-family:inherit;font-size:.74rem}
+      details.rules{margin-top:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:4px 16px 10px}
+      details.rules summary{cursor:pointer;font-weight:800;padding:10px 0;min-height:44px;display:flex;align-items:center}
+      details.rules li{color:var(--muted);font-size:.88rem;line-height:1.55;margin-bottom:5px}
+      details.rules ul{padding-left:19px;margin:4px 0 8px}
+      /* ===== Overlays ===== */
+      .overlay{
+        position:fixed;inset:0;background:rgba(4,7,22,.78);backdrop-filter:blur(5px);
+        display:none;align-items:center;justify-content:center;z-index:50;padding:18px;
+      }
+      .overlay.show{display:flex}
+      .modal{
+        background:linear-gradient(170deg,#1a2350,#0e1434);border:1px solid var(--line);
+        border-radius:22px;padding:28px 24px;max-width:400px;width:100%;text-align:center;
+        box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .3s ease;
+      }
+      @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+      .modal h2{font-family:'Orbitron',sans-serif;letter-spacing:.08em;margin:10px 0 6px;font-size:1.5rem}
+      .modal p{color:var(--muted);line-height:1.55;margin:6px 0}
+      .modal .big-score{font-family:'Orbitron',sans-serif;font-size:2rem;color:#fca5a5;margin:10px 0 2px}
+      .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+      .trophy{width:64px;height:64px;margin:0 auto}
+      footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:20px}
+      @media (max-width:430px){
+        .stat{min-width:92px;padding:7px 10px}
+        .ctrl-btns{margin-left:0}
+      }
+      @media (prefers-reduced-motion:reduce){
+        .token.movable{animation:none}
+        .dice.rolling{animation:none}
+        .modal{animation:none}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back-btn" href="https://vibecodingtry.github.io/">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Semua Game
+        </a>
+        <button class="icon-btn" id="pauseBtn" aria-label="Jeda" title="Jeda (P)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+      </div>
+
+      <header>
+        <h1>LUDO</h1>
+        <p class="tagline">Ludo klasik 4 pemain — kamu melawan 3 AI. Balapan memutar papan, tangkap bidak lawan, dan bawa pulang keempat bidakmu lebih dulu!</p>
+      </header>
+
+      <div class="scorebar">
+        <div class="stat"><b id="scoreVal">0</b><span>Skor Kamu</span></div>
+        <div class="stat"><b id="bestVal">0</b><span>Terbaik</span></div>
+        <div class="stat"><b id="capVal">0</b><span>Tangkapan</span></div>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="board-shell">
+        <div class="board" id="board">
+          <div class="grid" id="grid"></div>
+          <div class="base b-red"><div class="inner" data-base="0"></div></div>
+          <div class="base b-green"><div class="inner" data-base="1"></div></div>
+          <div class="base b-yellow"><div class="inner" data-base="2"></div></div>
+          <div class="base b-blue"><div class="inner" data-base="3"></div></div>
+          <div class="center-home"></div>
+          <div id="tokenLayer"></div>
+        </div>
+      </div>
+
+      <section class="controls">
+        <div class="turn-line"><span class="dot" id="turnDot" style="background:var(--red)"></span><span id="turnText">Giliran Kamu (Merah)</span></div>
+        <p class="msg" id="msg">Tekan “Lempar Dadu” untuk mulai. Keluarkan bidak dari markas dengan angka 6!</p>
+        <div class="dice-row">
+          <div class="dice" id="dice" aria-label="Dadu"></div>
+          <button class="btn" id="rollBtn">Lempar Dadu</button>
+          <div class="ctrl-btns">
+            <button class="btn ghost small" id="restartBtn">Ulangi</button>
+          </div>
+        </div>
+        <p class="keys-hint">Keyboard: <kbd>Spasi</kbd>/<kbd>Enter</kbd> lempar dadu · <kbd>1</kbd>–<kbd>4</kbd> pilih bidak · <kbd>P</kbd> jeda. Di HP: ketuk dadu/tombol, lalu ketuk bidak yang berkedip.</p>
+      </section>
+
+      <details class="rules">
+        <summary>Aturan Main</summary>
+        <ul>
+          <li>Setiap pemain punya 4 bidak. Lempar <b>6</b> untuk mengeluarkan bidak dari markas ke petak start.</li>
+          <li>Bidak berjalan searah jarum jam mengelilingi papan sesuai angka dadu, lalu masuk jalur pulang berwarna dan finis di segitiga tengah. Angka harus <b>pas</b> untuk finis.</li>
+          <li>Mendarat di petak bidak lawan akan <b>menangkapnya</b> — bidak lawan kembali ke markas. Berlaku kecuali di petak aman.</li>
+          <li>Petak aman ditandai bintang (termasuk petak start tiap warna) — bidak di sana tidak bisa ditangkap.</li>
+          <li>Dapat angka 6, berhasil menangkap, atau bidak finis = <b>lempar lagi</b>. Tapi tiga kali 6 beruntun membuat giliran hangus.</li>
+          <li>Skor: bidak finis +300, menangkap +100, plus total langkah bidakmu. Pemenang ditentukan siapa yang pertama membawa pulang semua bidak.</li>
+        </ul>
+      </details>
+
+      <footer>Game Hub — Ludo · Main gratis di browser, tanpa install.</footer>
+    </div>
+
+    <!-- Pause overlay -->
+    <div class="overlay" id="pauseOverlay">
+      <div class="modal">
+        <h2>JEDA</h2>
+        <p>Permainan berhenti sebentar. Skor dan posisi bidak tetap aman.</p>
+        <div class="btns">
+          <button class="btn" id="resumeBtn">Lanjutkan</button>
+          <button class="btn ghost" id="restartBtn2">Ulangi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game over overlay -->
+    <div class="overlay" id="overOverlay">
+      <div class="modal">
+        <svg class="trophy" viewBox="0 0 24 24" fill="none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3.5-4 3.5" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2 id="overTitle">Kamu Menang!</h2>
+        <p id="overText"></p>
+        <div class="big-score" id="finalScore">0</div>
+        <p>Skor akhir · Terbaik: <b id="finalBest">0</b></p>
+        <div class="btns">
+          <button class="btn" id="againBtn">Main Lagi</button>
+          <a class="btn ghost" href="https://vibecodingtry.github.io/" style="text-decoration:none;display:inline-flex;align-items:center">Semua Game</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      'use strict';
+      /* ================= Data papan ================= */
+      var PATH = [
+        [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+        [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+        [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+        [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+      ];
+      var SAFE = {0:true, 8:true, 13:true, 21:true, 26:true, 34:true, 39:true, 47:true};
+      var PLAYERS = [
+        {name:'Kamu', color:'red',   start:0,  home:[[7,1],[7,2],[7,3],[7,4],[7,5]],   center:[7,6.55],  base:[[1.72,1.72],[1.72,3.28],[3.28,1.72],[3.28,3.28]], ai:false},
+        {name:'AI Hijau', color:'green', start:13, home:[[1,7],[2,7],[3,7],[4,7],[5,7]], center:[6.55,7], base:[[1.72,10.72],[1.72,12.28],[3.28,10.72],[3.28,12.28]], ai:true},
+        {name:'AI Kuning', color:'yellow', start:26, home:[[7,13],[7,12],[7,11],[7,10],[7,9]], center:[7,7.45], base:[[10.72,10.72],[10.72,12.28],[12.28,10.72],[12.28,12.28]], ai:true},
+        {name:'AI Biru', color:'blue', start:39, home:[[13,7],[12,7],[11,7],[10,7],[9,7]], center:[7.45,7], base:[[10.72,1.72],[10.72,3.28],[12.28,1.72],[12.28,3.28]], ai:true}
+      ];
+      var COLOR_HEX = {red:'#ef4444', green:'#22c55e', yellow:'#eab308', blue:'#3b82f6'};
+      var COLOR_ID = {red:'Merah', green:'Hijau', yellow:'Kuning', blue:'Biru'};
+
+      /* ================= State ================= */
+      var tokens, current, diceVal, phase, sixStreak, captures, gameOver, paused, busy;
+      var best = 0;
+      try { best = parseInt(localStorage.getItem('ludo-best') || '0', 10) || 0; } catch (e) { best = 0; }
+
+      var gridEl = document.getElementById('grid');
+      var tokenLayer = document.getElementById('tokenLayer');
+      var diceEl = document.getElementById('dice');
+      var rollBtn = document.getElementById('rollBtn');
+      var msgEl = document.getElementById('msg');
+      var turnText = document.getElementById('turnText');
+      var turnDot = document.getElementById('turnDot');
+      var chipsEl = document.getElementById('chips');
+
+      /* ================= Audio kecil (WebAudio) ================= */
+      var AC = null;
+      function beep(freq, dur, type, vol) {
+        try {
+          if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+          if (AC.state === 'suspended') AC.resume();
+          var o = AC.createOscillator(), g = AC.createGain();
+          o.type = type || 'sine'; o.frequency.value = freq;
+          g.gain.value = vol || 0.06;
+          g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (dur || 0.09));
+          o.connect(g); g.connect(AC.destination);
+          o.start(); o.stop(AC.currentTime + (dur || 0.09));
+        } catch (e) {}
+      }
+
+      /* ================= Bangun papan ================= */
+      function cellKey(r, c) { return r + ',' + c; }
+      function buildBoard() {
+        var special = {};
+        PATH.forEach(function (p, i) { special[cellKey(p[0], p[1])] = {cls:'track', idx:i}; });
+        PLAYERS.forEach(function (pl) {
+          var s = PATH[pl.start];
+          special[cellKey(s[0], s[1])] = {cls:'c-' + pl.color, idx:pl.start};
+          pl.home.forEach(function (h) { special[cellKey(h[0], h[1])] = {cls:'h-' + pl.color}; });
+        });
+        special['7,6'] = {cls:'c-red'}; special['6,7'] = {cls:'c-green'};
+        special['7,8'] = {cls:'c-yellow'}; special['8,7'] = {cls:'c-blue'};
+        var starCells = {};
+        [8, 21, 34, 47].forEach(function (i) { starCells[cellKey(PATH[i][0], PATH[i][1])] = true; });
+        var starSVG = '<span class="star"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span>';
+        var html = '';
+        for (var r = 0; r < 15; r++) {
+          for (var c = 0; c < 15; c++) {
+            var inCenter = r >= 6 && r <= 8 && c >= 6 && c <= 8;
+            var sp = special[cellKey(r, c)];
+            if (inCenter || !sp) { html += '<div class="cell"></div>'; }
+            else {
+              html += '<div class="cell ' + sp.cls + '">' + (starCells[cellKey(r, c)] ? starSVG : '') + '</div>';
+            }
+          }
+        }
+        gridEl.innerHTML = html;
+        document.querySelectorAll('.base .inner').forEach(function (inner) {
+          var pi = parseInt(inner.getAttribute('data-base'), 10);
+          var col = COLOR_HEX[PLAYERS[pi].color];
+          var pos = [[18,18],[18,56],[56,18],[56,56]];
+          inner.innerHTML = pos.map(function (p) {
+            return '<span class="slot" style="top:' + p[0] + '%;left:' + p[1] + '%;background:' + col + '"></span>';
+          }).join('');
+        });
+      }
+
+      function buildChips() {
+        chipsEl.innerHTML = PLAYERS.map(function (pl, i) {
+          return '<div class="chip" id="chip' + i + '"><span class="dot" style="background:' + COLOR_HEX[pl.color] + '"></span>' +
+            pl.name + ' <span class="fin" id="fin' + i + '">0/4 finis</span></div>';
+        }).join('');
+      }
+
+      /* ================= Posisi bidak ================= */
+      function tokenCoord(pi, ti) {
+        var pl = PLAYERS[pi], p = tokens[pi][ti];
+        if (p === -1) return pl.base[ti];
+        if (p <= 50) return PATH[(pl.start + p) % 52];
+        if (p <= 55) return pl.home[p - 51];
+        return pl.center;
+      }
+      function posKey(pi, ti) {
+        var p = tokens[pi][ti];
+        if (p === -1) return 'base' + pi + '-' + ti;
+        if (p <= 50) return 'track' + ((PLAYERS[pi].start + p) % 52);
+        if (p <= 55) return 'home' + pi + '-' + p;
+        return 'fin' + pi + '-' + ti;
+      }
+
+      function renderTokens(movable) {
+        var groups = {};
+        for (var pi = 0; pi < 4; pi++) for (var ti = 0; ti < 4; ti++) {
+          var k = posKey(pi, ti);
+          (groups[k] = groups[k] || []).push(pi + '-' + ti);
+        }
+        var html = '';
+        for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) {
+          var coord = tokenCoord(a, b);
+          var k2 = posKey(a, b), grp = groups[k2];
+          var idx = grp.indexOf(a + '-' + b), n = grp.length;
+          var off = n > 1 ? (idx - (n - 1) / 2) * 1.9 : 0;
+          var left = ((coord[1] + 0.5) / 15 * 100);
+          var top = ((coord[0] + 0.5) / 15 * 100);
+          var isMov = movable && movable.indexOf(b) !== -1 && a === current;
+          var fin = tokens[a][b] === 56;
+          html += '<div class="token t-' + PLAYERS[a].color + (isMov ? ' movable' : '') + (fin ? ' finished' : '') + '"' +
+            ' data-p="' + a + '" data-t="' + b + '"' +
+            ' style="left:calc(' + left + '% + ' + off + '%);top:calc(' + top + '% + ' + off * 0.6 + '%);' +
+            (n > 1 ? 'width:4.6%;height:4.6%;' : '') + '">' + (b + 1) + '</div>';
+        }
+        tokenLayer.innerHTML = html;
+        tokenLayer.querySelectorAll('.token.movable').forEach(function (el) {
+          el.addEventListener('click', function () {
+            humanMove(parseInt(el.getAttribute('data-t'), 10));
+          });
+        });
+      }
+
+      function renderChips() {
+        PLAYERS.forEach(function (pl, i) {
+          var fin = tokens[i].filter(function (p) { return p === 56; }).length;
+          document.getElementById('fin' + i).textContent = fin + '/4 finis';
+          var chip = document.getElementById('chip' + i);
+          chip.classList.toggle('active', i === current && !gameOver);
+          chip.classList.toggle('done', fin === 4);
+        });
+        turnDot.style.background = COLOR_HEX[PLAYERS[current].color];
+        turnText.textContent = gameOver ? 'Permainan selesai' :
+          (PLAYERS[current].ai ? 'Giliran ' + PLAYERS[current].name + ' (' + COLOR_ID[PLAYERS[current].color] + ')' :
+           'Giliran Kamu (' + COLOR_ID[PLAYERS[current].color] + ')');
+      }
+
+      function score() {
+        var s = 0;
+        tokens[0].forEach(function (p) { if (p > 0) s += p; if (p === 56) s += 300; });
+        return s + captures * 100;
+      }
+      function renderScore() {
+        var s = score();
+        document.getElementById('scoreVal').textContent = s.toLocaleString('id-ID');
+        document.getElementById('capVal').textContent = captures;
+        if (s > best) {
+          best = s;
+          try { localStorage.setItem('ludo-best', String(best)); } catch (e) {}
+        }
+        document.getElementById('bestVal').textContent = best.toLocaleString('id-ID');
+      }
+      function renderAll(movable) { renderTokens(movable || null); renderChips(); renderScore(); }
+
+      /* ================= Dadu ================= */
+      var PIPS = {1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]};
+      var PIPPOS = [[22,22],[50,22],[78,22],[22,50],[50,50],[78,50],[22,78],[50,78],[78,78]];
+      function drawDice(v) {
+        diceEl.innerHTML = PIPS[v].map(function (i) {
+          return '<span class="pip" style="left:' + PIPPOS[i][0] + '%;top:' + PIPPOS[i][1] + '%"></span>';
+        }).join('');
+      }
+      function setMsg(t) { msgEl.textContent = t; }
+
+      // delay yang sadar jeda: hitung mundur hanya saat tidak pause
+      function wait(ms) {
+        return new Promise(function (res) {
+          var left = ms;
+          var last = Date.now();
+          (function tick() {
+            var now = Date.now();
+            if (!paused) left -= (now - last);
+            last = now;
+            if (left <= 0) return res();
+            setTimeout(tick, 40);
+          })();
+        });
+      }
+
+      function rollDiceAnim() {
+        return new Promise(function (res) {
+          diceEl.classList.add('rolling');
+          var n = 0;
+          var iv = setInterval(function () {
+            drawDice(1 + Math.floor(Math.random() * 6));
+            beep(300 + Math.random() * 200, 0.04, 'square', 0.03);
+            if (++n >= 7) {
+              clearInterval(iv);
+              diceEl.classList.remove('rolling');
+              res(1 + Math.floor(Math.random() * 6));
+            }
+          }, 70);
+        });
+      }
+
+      /* ================= Logika gerak ================= */
+      function movableTokens(pi, roll) {
+        var res = [];
+        for (var ti = 0; ti < 4; ti++) {
+          var p = tokens[pi][ti];
+          if (p === -1) { if (roll === 6) res.push(ti); }
+          else if (p < 56 && p + roll <= 56) res.push(ti);
+        }
+        return res;
+      }
+      function globalIdx(pi, p) { return (PLAYERS[pi].start + p) % 52; }
+
+      function checkCapture(pi, ti) {
+        var p = tokens[pi][ti];
+        if (p < 0 || p > 50) return false;
+        var g = globalIdx(pi, p);
+        if (SAFE[g]) return false;
+        var hit = false;
+        for (var a = 0; a < 4; a++) {
+          if (a === pi) continue;
+          for (var b = 0; b < 4; b++) {
+            var q = tokens[a][b];
+            if (q >= 0 && q <= 50 && globalIdx(a, q) === g) { tokens[a][b] = -1; hit = true; }
+          }
+        }
+        return hit;
+      }
+
+      function moveToken(pi, ti, roll) {
+        return new Promise(function (resolve) {
+          var from = tokens[pi][ti];
+          var steps = from === -1 ? 0 : roll;
+          var doStep = function () {
+            if (from === -1) {
+              tokens[pi][ti] = 0;
+              renderAll();
+              beep(520, 0.08, 'sine', 0.07);
+              return wait(220).then(function () { finishMove(pi, ti, roll, resolve); });
+            }
+            if (steps <= 0) return finishMove(pi, ti, roll, resolve);
+            tokens[pi][ti]++;
+            steps--;
+            renderAll();
+            beep(440, 0.045, 'sine', 0.045);
+            wait(175).then(doStep);
+          };
+          doStep();
+        });
+      }
+      function finishMove(pi, ti, roll, resolve) {
+        var capturedHit = checkCapture(pi, ti);
+        var finished = tokens[pi][ti] === 56;
+        if (capturedHit) {
+          beep(180, 0.16, 'sawtooth', 0.07);
+          if (pi === 0) { captures++; setMsg('Kena! Kamu menangkap bidak lawan (+100). Lempar lagi!'); }
+          else setMsg(PLAYERS[pi].name + ' menangkap bidak lawan dan lempar lagi.');
+        }
+        if (finished) beep(760, 0.14, 'sine', 0.08);
+        renderAll();
+        resolve({captured: capturedHit, finished: finished});
+      }
+
+      function hasWon(pi) { return tokens[pi].every(function (p) { return p === 56; }); }
+
+      function endGame(winner) {
+        gameOver = true;
+        renderAll();
+        var isWin = winner === 0;
+        var bonus = isWin ? 500 : 0;
+        var finalScore = score() + bonus;
+        if (finalScore > best) {
+          best = finalScore;
+          try { localStorage.setItem('ludo-best', String(best)); } catch (e) {}
+        }
+        var rank = 1;
+        var myKey = tokens[0].filter(function (p) { return p === 56; }).length * 1000 +
+                    tokens[0].reduce(function (s, p) { return s + Math.max(p, 0); }, 0);
+        for (var a = 1; a < 4; a++) {
+          var k = tokens[a].filter(function (p) { return p === 56; }).length * 1000 +
+                  tokens[a].reduce(function (s, p) { return s + Math.max(p, 0); }, 0);
+          if (k > myKey) rank++;
+        }
+        document.getElementById('overTitle').textContent = isWin ? 'Kamu Menang!' : PLAYERS[winner].name + ' Menang';
+        document.getElementById('overText').textContent = isWin
+          ? 'Luar biasa! Keempat bidakmu finis lebih dulu. Bonus kemenangan +500 poin.'
+          : 'Kamu finis di peringkat ' + rank + ' dari 4 pemain. ' + captures + ' tangkapan berhasil selama permainan. Coba lagi dan rebut gelarnya!';
+        document.getElementById('finalScore').textContent = finalScore.toLocaleString('id-ID');
+        document.getElementById('finalBest').textContent = best.toLocaleString('id-ID');
+        document.getElementById('scoreVal').textContent = finalScore.toLocaleString('id-ID');
+        document.getElementById('bestVal').textContent = best.toLocaleString('id-ID');
+        document.getElementById('overOverlay').classList.add('show');
+        if (isWin) { beep(660, .12, 'sine', .08); setTimeout(function(){beep(880,.16,'sine',.08);}, 140); }
+      }
+
+      function nextTurn(extra) {
+        if (gameOver) return;
+        if (!extra) { current = (current + 1) % 4; sixStreak = 0; }
+        phase = 'roll';
+        renderAll();
+        updateRollBtn();
+        if (PLAYERS[current].ai) aiTurn();
+        else setMsg(extra ? 'Giliranmu lagi — lempar dadu!' : 'Giliranmu — lempar dadu!');
+      }
+
+      function updateRollBtn() {
+        rollBtn.disabled = gameOver || paused || PLAYERS[current].ai || phase !== 'roll' || busy;
+      }
+
+      function afterMove(pi, roll, result) {
+        if (hasWon(pi)) { endGame(pi); return; }
+        var extra = roll === 6 || result.captured || result.finished;
+        if (pi === 0 && !extra) setMsg('Dadu ' + roll + ' — bidakmu bergerak. Giliran lawan.');
+        nextTurn(extra);
+      }
+
+      /* ================= Giliran manusia ================= */
+      var pendingMovable = null;
+      function humanRoll() {
+        if (gameOver || paused || busy || phase !== 'roll' || PLAYERS[current].ai) return;
+        busy = true; updateRollBtn();
+        rollDiceAnim().then(function (v) {
+          diceVal = v; drawDice(v); busy = false;
+          if (v === 6) { sixStreak++; } else sixStreak = 0;
+          if (sixStreak >= 3) {
+            setMsg('Tiga kali 6 beruntun — giliranmu hangus!');
+            sixStreak = 0;
+            return wait(900).then(function () { nextTurn(false); });
+          }
+          var mov = movableTokens(0, v);
+          if (!mov.length) {
+            setMsg('Dadu ' + v + ' — tidak ada bidak yang bisa bergerak. Giliran dilewatkan.');
+            return wait(950).then(function () { nextTurn(false); });
+          }
+          phase = 'move'; pendingMovable = mov;
+          renderAll(mov);
+          setMsg('Dadu ' + v + ' — ketuk bidak yang berkedip (atau tekan ' + mov.map(function (t) { return t + 1; }).join('/') + ') untuk bergerak.');
+          updateRollBtn();
+        });
+      }
+      function humanMove(ti) {
+        if (phase !== 'move' || !pendingMovable || pendingMovable.indexOf(ti) === -1 || busy) return;
+        busy = true;
+        var roll = diceVal;
+        pendingMovable = null;
+        renderAll();
+        moveToken(0, ti, roll).then(function (result) {
+          busy = false;
+          afterMove(0, roll, result);
+        });
+      }
+
+      /* ================= AI ================= */
+      function aiChoose(pi, mov, roll) {
+        var bestTi = mov[0], bestScore = -1e9;
+        mov.forEach(function (ti) {
+          var p = tokens[pi][ti];
+          var np = p === -1 ? 0 : p + roll;
+          var s = Math.random() * 6 + np * 0.35;
+          if (p === -1) s += 55;
+          if (np === 56) s += 100;
+          if (np >= 0 && np <= 50) {
+            var g = globalIdx(pi, np);
+            if (SAFE[g]) s += 28;
+            for (var a = 0; a < 4; a++) {
+              if (a === pi) continue;
+              for (var b = 0; b < 4; b++) {
+                var q = tokens[a][b];
+                if (q >= 0 && q <= 50 && globalIdx(a, q) === g && !SAFE[g]) s += 85;
+                if (q >= 0 && q <= 50 && !SAFE[g]) {
+                  var d = (g - globalIdx(a, q) + 52) % 52;
+                  if (d >= 1 && d <= 6) s -= 16;
+                }
+              }
+            }
+          }
+          if (p >= 0 && p <= 50 && !SAFE[globalIdx(pi, p)]) {
+            for (var a2 = 0; a2 < 4; a2++) {
+              if (a2 === pi) continue;
+              for (var b2 = 0; b2 < 4; b2++) {
+                var q2 = tokens[a2][b2];
+                if (q2 >= 0 && q2 <= 50) {
+                  var d2 = (globalIdx(pi, p) - globalIdx(a2, q2) + 52) % 52;
+                  if (d2 >= 1 && d2 <= 6) s += 22;
+                }
+              }
+            }
+          }
+          if (np >= 51 && np <= 55) s += 18;
+          if (s > bestScore) { bestScore = s; bestTi = ti; }
+        });
+        return bestTi;
+      }
+      function aiTurn() {
+        if (gameOver || !PLAYERS[current].ai) return;
+        var pi = current;
+        setMsg(PLAYERS[pi].name + ' sedang berpikir…');
+        wait(650 + Math.random() * 450).then(function () {
+          if (gameOver || current !== pi) return;
+          busy = true;
+          rollDiceAnim().then(function (v) {
+            diceVal = v; drawDice(v); busy = false;
+            if (v === 6) sixStreak++; else sixStreak = 0;
+            if (sixStreak >= 3) {
+              setMsg(PLAYERS[pi].name + ' dapat 6 tiga kali beruntun — gilirannya hangus!');
+              sixStreak = 0;
+              return wait(800).then(function () { nextTurn(false); });
+            }
+            var mov = movableTokens(pi, v);
+            if (!mov.length) {
+              setMsg(PLAYERS[pi].name + ' dapat ' + v + ' — tidak bisa bergerak.');
+              return wait(750).then(function () { nextTurn(false); });
+            }
+            var ti = aiChoose(pi, mov, v);
+            busy = true;
+            wait(320).then(function () {
+              moveToken(pi, ti, v).then(function (result) {
+                busy = false;
+                if (!result.captured && PLAYERS[pi].ai) setMsg(PLAYERS[pi].name + ' melempar ' + v + ' dan bergerak.');
+                afterMove(pi, v, result);
+              });
+            });
+          });
+        });
+      }
+
+      /* ================= Reset ================= */
+      function resetGame() {
+        tokens = [[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];
+        current = 0; diceVal = 1; phase = 'roll'; sixStreak = 0;
+        captures = 0; gameOver = false; paused = false; busy = false; pendingMovable = null;
+        document.getElementById('overOverlay').classList.remove('show');
+        document.getElementById('pauseOverlay').classList.remove('show');
+        drawDice(6);
+        renderAll();
+        setMsg('Permainan baru! Tekan “Lempar Dadu” untuk mulai. Keluarkan bidak dari markas dengan angka 6!');
+        updateRollBtn();
+      }
+
+      /* ================= Kontrol ================= */
+      rollBtn.addEventListener('click', humanRoll);
+      diceEl.addEventListener('click', humanRoll);
+      document.getElementById('restartBtn').addEventListener('click', resetGame);
+      document.getElementById('restartBtn2').addEventListener('click', resetGame);
+      document.getElementById('againBtn').addEventListener('click', resetGame);
+      function togglePause(force) {
+        if (gameOver) return;
+        paused = typeof force === 'boolean' ? force : !paused;
+        document.getElementById('pauseOverlay').classList.toggle('show', paused);
+        updateRollBtn();
+      }
+      document.getElementById('pauseBtn').addEventListener('click', function () { togglePause(); });
+      document.getElementById('resumeBtn').addEventListener('click', function () { togglePause(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); return; }
+        if (paused || gameOver) return;
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (phase === 'roll') humanRoll();
+        }
+        if (phase === 'move' && ['1','2','3','4'].indexOf(e.key) !== -1) {
+          humanMove(parseInt(e.key, 10) - 1);
+        }
+      });
+
+      buildBoard();
+      buildChips();
+      resetGame();
+    </script>
+  </body>
+</html>
